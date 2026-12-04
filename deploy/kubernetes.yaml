@@ -62,12 +62,14 @@ spec:
             httpGet:
               path: /readyz
               port: http
+            timeoutSeconds: 3
             periodSeconds: 3
             failureThreshold: 40
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            timeoutSeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
