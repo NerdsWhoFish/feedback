@@ -148,3 +148,41 @@ func TestMCPTransportAndAuthorization(t *testing.T) {
 		t.Fatal("revoked key retained MCP access")
 	}
 }
+
+func TestCatalogMCPHasOnlyProductDiscovery(t *testing.T) {
+	const key = "catalog-test-key"
+	app := &Server{}
+	app.SetFeedbackProducts([]config.FeedbackProduct{{ID: "other", Name: "Other", Repository: "NerdsWhoFish/services"}})
+	handler := app.CatalogMCP(key)
+	request := httptest.NewRequest(http.MethodPost, "/mcp/catalog", nil)
+	request.Header.Set("Authorization", "Bearer wrong-key")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong key status = %d", response.Code)
+	}
+
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: server.URL, HTTPClient: &http.Client{Transport: bearerTransport{key}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	listed, err := session.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listed.Tools) != 1 || listed.Tools[0].Name != "list_feedback_products" {
+		t.Fatalf("unexpected catalog tools: %v", listed.Tools)
+	}
+	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "list_feedback_products"})
+	if err != nil || result.IsError {
+		t.Fatalf("catalog call = %v, %v", result, err)
+	}
+	data, err := json.Marshal(result.StructuredContent)
+	if err != nil || string(data) != `{"products":[{"id":"other","name":"Other"}]}` {
+		t.Fatalf("catalog output = %s, %v", data, err)
+	}
+}

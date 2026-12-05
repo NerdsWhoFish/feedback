@@ -187,9 +187,14 @@ and Feedback. Set `FEEDBACK_PRODUCTS` to a JSON array of objects with `id`,
 `name` and `repository` to replace those entries. Feedback always adds **Other**
 with ID `other` and a bug destination of `NerdsWhoFish/services`.
 
-The product tool is read-only and uses the existing Feedback assistant
-authentication. The public Platform gateway terminates MCP OAuth through
-Pressroom, so public discovery requires a scoped tool delegation to Feedback.
+The product tool on `/mcp` uses Feedback assistant authentication. The Platform
+gateway terminates MCP OAuth through Pressroom. For gateway discovery,
+the Feedback and Platform deployment owners provision a shared secret containing
+at least 32 random bytes encoded as unpadded URL-safe base64. Set
+`FEEDBACK_CATALOG_KEY` in Feedback and mount the same value in Pressroom as
+`FEEDBACK_CATALOG_KEY_FILE`. Configure `FEEDBACK_CATALOG_URL` in Pressroom
+with Feedback's HTTPS `/mcp/catalog` endpoint. This endpoint serves only
+`list_feedback_products` and is disabled when its key is absent.
 
 A bug must be created with its Hive review gate already in force. A reviewer
 uses Hive to decide on it. Existing Feedback application request status tools
