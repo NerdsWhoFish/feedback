@@ -11,7 +11,7 @@ func TestValidOTLPEndpoint(t *testing.T) {
 		{"https://otlp.example.com/otlp", true, true},
 		{"https://grafana.net", true, true},
 		{"http://alloy.monitoring.svc:4318", true, true},
-		{"http://alloy.monitoring.svc.cluster.local:4318", true, true},
+		{"http://grafana-k8s-monitoring-alloy-receiver.observability.svc.cluster.local:4318", true, true},
 		{"http://ALLOY.MONITORING.SVC.CLUSTER.LOCAL.:4318", true, true},
 		{"http://ALLOY.MONITORING.SVC...:4318", true, true},
 		{"http://alloy:4318", true, true},

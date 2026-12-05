@@ -10,7 +10,7 @@ data:
   OIDC_REDIRECT_URL: https://feedback.nerdswhofish.com/auth/callback
   SESSION_TTL: 12h
   KEY_RATE_LIMIT_RPM: "120"
-  OTEL_EXPORTER_OTLP_ENDPOINT: https://otlp-gateway-prod-us-east-3.grafana.net/otlp
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana-k8s-monitoring-alloy-receiver.observability.svc.cluster.local:4318
 ---
 apiVersion: apps/v1
 kind: Deployment
