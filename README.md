@@ -201,6 +201,22 @@ uses Hive to decide on it. Existing Feedback application request status tools
 operate on Feedback's own project requests. The Hive review and pickup contract
 is tracked in [#16](https://github.com/NerdsWhoFish/feedback/issues/16).
 
+The bug writer serves `submit_feedback_bug` on the isolated
+`/mcp/bug-reports` endpoint. Set `FEEDBACK_BUG_VERIFIED_REPOSITORIES` to a JSON
+array of repositories whose installation grant and actual Hive pickup gate have
+been verified. Set `FEEDBACK_BUG_APP_ID`, `FEEDBACK_BUG_INSTALLATION_ID`, and
+`FEEDBACK_BUG_APP_KEY_FILE` for the dedicated GitHub App and
+`FEEDBACK_BUG_GATEWAY_KEY` to a separate random secret containing at least
+32 bytes of unpadded URL-safe base64. Leave the repository list unset until the
+owner completes #16. The public Platform route requires a corresponding
+authorized delegation in Pressroom before rollout.
+
+`feedback_bug_submissions_total{outcome="delivered"}` counts confirmed issue
+receipts. Compare its increase with `outcome="accepted"`, which includes every
+unique accepted report even when GitHub rejects it or delivery is uncertain.
+Reconcile uncertain deliveries using the request UUID in the target repository
+before submitting the same report under a new ID.
+
 Feature requests will use an owner-approved Hive inbox intake path. The Hive
 dashboard supports reviewer-initiated inbox routing to `spek_rfc`; the deployed
 intake service identity and handoff are tracked in

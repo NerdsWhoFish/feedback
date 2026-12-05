@@ -18,6 +18,7 @@ import (
 	"github.com/NerdsWhoFish/feedback/internal/api"
 	"github.com/NerdsWhoFish/feedback/internal/auth"
 	"github.com/NerdsWhoFish/feedback/internal/config"
+	"github.com/NerdsWhoFish/feedback/internal/issuewriter"
 	"github.com/NerdsWhoFish/feedback/internal/store"
 	"github.com/NerdsWhoFish/feedback/internal/telemetry"
 	"github.com/NerdsWhoFish/feedback/web"
@@ -107,6 +108,13 @@ func run() error {
 	application.Register(mux, authentication.Require)
 	if c.FeedbackCatalogKey != "" {
 		mux.Handle("/mcp/catalog", application.CatalogMCP(c.FeedbackCatalogKey))
+	}
+	if bug := c.BugDelivery; len(bug.VerifiedRepos) > 0 {
+		writer, err := issuewriter.NewGitHub(bug.AppID, bug.InstallationID, bug.AppKeyFile)
+		if err != nil {
+			return err
+		}
+		mux.Handle("/mcp/bug-reports", application.BugMCP(bug.GatewayKey, writer, bug.VerifiedRepos))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200); _, _ = w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
