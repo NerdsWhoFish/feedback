@@ -217,16 +217,17 @@ unique accepted report even when GitHub rejects it or delivery is uncertain.
 Reconcile uncertain deliveries using the request UUID in the target repository
 before submitting the same report under a new ID.
 
-Feature requests will use an owner-approved Hive inbox intake path. The Hive
-dashboard supports reviewer-initiated inbox routing to `spek_rfc`; the deployed
-intake service identity and handoff are tracked in
-[#17](https://github.com/NerdsWhoFish/feedback/issues/17).
+Feature requests use the Hive inbox. An authorized reviewer can route an
+inbox item to `spek_rfc` from the Hive dashboard. The intake contract and
+reviewer handoff are tracked in [#17](https://github.com/NerdsWhoFish/feedback/issues/17).
 
 The feature writer serves `submit_feedback_feature` on the isolated
-`/mcp/feature-requests` endpoint. If the Hive owner approves the upload
-contract in #17, set `FEEDBACK_HIVE_INTAKE_URL` to the scoped HTTPS
-`/api/inbox/uploads` endpoint and configure its upload-only service token
-as `FEEDBACK_HIVE_INTAKE_TOKEN`. Keep the URL unset pending that approval.
+`/mcp/feature-requests` endpoint. Set `FEEDBACK_HIVE_INTAKE_URL` to
+`https://hive.nerdswhofish.com/api/inbox/uploads` when the operator enables
+delivery. The Feedback Secret temporarily supplies the existing Hive dashboard
+token as `FEEDBACK_HIVE_INTAKE_TOKEN`. Joey accepted its owner-level access
+for #17 and #19. A scoped inbox-intake token will replace it when available.
+See [the Hive intake runbook](docs/hive-feature-intake.md).
 Set a separate random `FEEDBACK_FEATURE_GATEWAY_KEY` containing at least
 32 bytes of unpadded URL-safe base64. A public Platform caller needs the
 corresponding Pressroom delegation.

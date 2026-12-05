@@ -16,10 +16,18 @@ Markdown upload reports HTTP 201 with one successful result, including
 `source` and `item_id`. A retry can allocate another item, so preserve the
 Feedback request ID for reconciliation before retrying an uncertain result.
 
-The Hive inbox owner needs to choose either a proven machine sender with an
-accepted-item confirmation path or a service integration scoped to storing
-and confirming an inbox item. The dashboard's owner-equivalent API token and
-personal dashboard sessions are unsuitable for Feedback's service credential.
+## Temporary credential exception
+
+Joey approved using the existing Hive dashboard token as
+`FEEDBACK_HIVE_INTAKE_TOKEN` for #17 and #19. The token has owner-equivalent
+access, so exposure from Feedback could grant access beyond inbox uploads,
+including inbox routing. Joey accepted that risk for this rollout. Store the
+token in the Feedback Kubernetes Secret and replace it with a scoped
+inbox-intake token when one becomes available. [Decision on #17](https://github.com/NerdsWhoFish/feedback/issues/17#issuecomment-7440651227)
+
+Feedback keeps its existing client and sends uploads to
+`POST https://hive.nerdswhofish.com/api/inbox/uploads`. The scoped token can
+replace the dashboard token without a client change.
 
 ## Reviewer handoff
 
@@ -32,17 +40,19 @@ item. Keep any automatic routing rules from matching these submissions.
 
 ## Deployment verification
 
-1. With the approved machine identity, submit a synthetic Other request.
+1. After the operator merges the delivery flags and the Feedback pod restarts,
+   submit a synthetic Other request using the configured intake credential.
    Capture the Feedback request ID, accepted-item receipt and Hive item ID.
 2. Confirm the Inbox shows Other, the exact synthetic title and description,
    and the request ID. Verify that a rejected or pending intake does not
    count as delivered. Retry an uncertain submission only after reconciling
    the request ID against the inbox.
-3. Confirm that the intake identity and a read-only reviewer cannot route
-   the item to Spektacular. Use an authorized reviewer to start the route.
-   Verify that the Spektacular draft starts with the same product and request.
+3. Confirm that a read-only reviewer cannot route the item to Spektacular.
+   Use an authorized reviewer to explicitly start the route and verify that
+   the Spektacular draft starts with the same product and request. When the
+   scoped intake token replaces the dashboard token, verify that the scoped
+   token cannot route the item.
 4. Record the non-secret receipt form, Inbox role and route result on #17.
-   Keep Feedback delivery disabled until the owner confirms the contract.
 
 ## Source references
 
