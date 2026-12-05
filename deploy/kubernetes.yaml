@@ -41,6 +41,10 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          env:
+            # Override any legacy Grafana Cloud headers imported from the Secret.
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              value: ""
           envFrom:
             - configMapRef:
                 name: feedback
