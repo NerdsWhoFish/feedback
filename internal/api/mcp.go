@@ -3,6 +3,8 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -59,9 +61,7 @@ type mcpChangelogInput struct {
 	RequestIDs []string `json:"request_ids,omitempty"`
 }
 
-// Reusing REST handlers keeps both transports on the same authorization path.
-func (s *Server) MCP() http.Handler {
-	server := mcp.NewServer(&mcp.Implementation{Name: "feedback", Version: "1.0.0"}, nil)
+func (s *Server) addFeedbackProductTool(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_feedback_products",
 		Description: "List product IDs and display names used to select a feedback destination.",
@@ -73,6 +73,29 @@ func (s *Server) MCP() http.Handler {
 		}
 		return nil, mcpFeedbackProducts{Products: products}, nil
 	})
+}
+
+// CatalogMCP serves only the read-only catalog to the authenticated gateway.
+func (s *Server) CatalogMCP(key string) http.Handler {
+	server := mcp.NewServer(&mcp.Implementation{Name: "feedback-catalog", Version: "1.0.0"}, nil)
+	s.addFeedbackProductTool(server)
+	transport := newMCPTransport(server)
+	digest := sha256.Sum256([]byte(key))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		candidate := sha256.Sum256([]byte(token))
+		if !ok || key == "" || subtle.ConstantTimeCompare(digest[:], candidate[:]) != 1 {
+			write(w, http.StatusUnauthorized, map[string]string{"error": "catalog credential required"})
+			return
+		}
+		transport.ServeHTTP(w, r)
+	})
+}
+
+// Reusing REST handlers keeps both transports on the same authorization path.
+func (s *Server) MCP() http.Handler {
+	server := mcp.NewServer(&mcp.Implementation{Name: "feedback", Version: "1.0.0"}, nil)
+	s.addFeedbackProductTool(server)
 	mcp.AddTool(server, &mcp.Tool{Name: "list_requests", Description: "List or search requests in a scoped project, optionally filtered by status."}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpListInput) (*mcp.CallToolResult, any, error) {
 		query := mcpPage(in.Limit, in.Offset)
 		query.Set("status", in.Status)
@@ -102,8 +125,7 @@ func (s *Server) MCP() http.Handler {
 	mcp.AddTool(server, &mcp.Tool{Name: "add_changelog", Description: "Create a draft changelog entry linked to shipped requests. Only an administrator can publish."}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpChangelogInput) (*mcp.CallToolResult, any, error) {
 		return s.mcpCall(ctx, s.addChangelog, "POST /api/v1/projects/{project}/changelog", map[string]string{"project": in.Project}, nil, map[string]any{"title": in.Title, "body": in.Body, "request_ids": in.RequestIDs})
 	})
-	transport := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 128 << 10, PropagateRequestCancellation: true})
-	protected := http.NewCrossOriginProtection().Handler(transport)
+	protected := newMCPTransport(server)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if p := auth.FromContext(r.Context()); p.KeyType != "assistant" || p.KeyID == "" {
 			write(w, 403, map[string]any{"error": map[string]string{"code": "forbidden", "message": "An assistant key is required."}})
@@ -111,6 +133,11 @@ func (s *Server) MCP() http.Handler {
 		}
 		protected.ServeHTTP(w, r)
 	})
+}
+
+func newMCPTransport(server *mcp.Server) http.Handler {
+	transport := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 128 << 10, PropagateRequestCancellation: true})
+	return http.NewCrossOriginProtection().Handler(transport)
 }
 
 func mcpPage(limit, offset int) url.Values {

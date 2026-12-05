@@ -105,6 +105,9 @@ func run() error {
 	mux := http.NewServeMux()
 	authentication.Register(mux)
 	application.Register(mux, authentication.Require)
+	if c.FeedbackCatalogKey != "" {
+		mux.Handle("/mcp/catalog", application.CatalogMCP(c.FeedbackCatalogKey))
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200); _, _ = w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)

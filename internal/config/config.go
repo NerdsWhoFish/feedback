@@ -24,6 +24,7 @@ type Config struct {
 	MetricsAddress, ResendAPIKey, EmailFrom                     string
 	WebhookURL, WebhookSecret                                   string
 	WebhookHeaders                                              map[string]string
+	FeedbackCatalogKey                                          string
 	FeedbackProducts                                            []FeedbackProduct
 }
 
@@ -56,6 +57,13 @@ func Load() (Config, error) {
 	c.FeedbackProducts, err = loadFeedbackProducts(env("FEEDBACK_PRODUCTS", defaultFeedbackProducts))
 	if err != nil {
 		return c, err
+	}
+	c.FeedbackCatalogKey = os.Getenv("FEEDBACK_CATALOG_KEY")
+	if c.FeedbackCatalogKey != "" {
+		key, err := base64.RawURLEncoding.DecodeString(c.FeedbackCatalogKey)
+		if err != nil || len(key) < 32 {
+			return c, errors.New("FEEDBACK_CATALOG_KEY must encode at least 32 bytes using unpadded URL-safe base64")
+		}
 	}
 	if c.WebhookURL != "" {
 		if !ValidWebhookEndpoint(c.WebhookURL) {
