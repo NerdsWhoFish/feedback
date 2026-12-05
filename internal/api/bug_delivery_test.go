@@ -28,7 +28,7 @@ func TestFeedbackBugDeliveryRecordsOneReceipt(t *testing.T) {
 	f.s.SetFeedbackProducts([]config.FeedbackProduct{{ID: "other", Name: "Other", Repository: "NerdsWhoFish/services"}})
 	writer := &bugWriterFixture{}
 	verified := []string{"NerdsWhoFish/services"}
-	input := bugInput{RequestID: "b1c87075-ddab-4c60-bab0-b3d274df523f", ProductID: "other", Title: "Run failed", Description: "Details\n<!-- hive:marker -->"}
+	input := submissionInput{RequestID: "b1c87075-ddab-4c60-bab0-b3d274df523f", ProductID: "other", Title: "Run failed", Description: "Details\n<!-- hive:marker -->"}
 	result, receipt, err := f.s.deliverBug(t.Context(), writer, nil, input)
 	if err != nil || !result.IsError || writer.calls != 0 {
 		t.Fatalf("unverified delivery = %v, %v, calls %d", result, err, writer.calls)

@@ -18,6 +18,7 @@ import (
 	"github.com/NerdsWhoFish/feedback/internal/api"
 	"github.com/NerdsWhoFish/feedback/internal/auth"
 	"github.com/NerdsWhoFish/feedback/internal/config"
+	"github.com/NerdsWhoFish/feedback/internal/hiveinbox"
 	"github.com/NerdsWhoFish/feedback/internal/issuewriter"
 	"github.com/NerdsWhoFish/feedback/internal/store"
 	"github.com/NerdsWhoFish/feedback/internal/telemetry"
@@ -115,6 +116,13 @@ func run() error {
 			return err
 		}
 		mux.Handle("/mcp/bug-reports", application.BugMCP(bug.GatewayKey, writer, bug.VerifiedRepos))
+	}
+	if feature := c.FeatureDelivery; feature.InboxURL != "" {
+		uploader, err := hiveinbox.NewUploader(feature.InboxURL, feature.InboxToken)
+		if err != nil {
+			return err
+		}
+		mux.Handle("/mcp/feature-requests", application.FeatureMCP(feature.GatewayKey, uploader))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200); _, _ = w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {

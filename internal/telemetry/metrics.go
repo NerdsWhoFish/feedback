@@ -20,6 +20,7 @@ type Metrics struct {
 	duration *prometheus.HistogramVec
 	webhooks *prometheus.CounterVec
 	bugs     *prometheus.CounterVec
+	features *prometheus.CounterVec
 }
 
 func NewMetrics(counts RequestCounts) *Metrics {
@@ -27,10 +28,11 @@ func NewMetrics(counts RequestCounts) *Metrics {
 		registry: prometheus.NewRegistry(),
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "feedback_http_requests_total", Help: "Completed HTTP requests."}, []string{"method", "route", "status"}),
 		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "feedback_http_request_duration_seconds", Help: "HTTP request duration in seconds.", Buckets: prometheus.DefBuckets}, []string{"method", "route"}),
+		features: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "feedback_feature_submissions_total", Help: "Unique accepted Feedback feature requests and confirmed Inbox deliveries."}, []string{"outcome"}),
 		bugs:     prometheus.NewCounterVec(prometheus.CounterOpts{Name: "feedback_bug_submissions_total", Help: "Unique accepted Feedback bug submissions and confirmed deliveries."}, []string{"outcome"}),
 		webhooks: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "feedback_webhook_delivery_attempts_total", Help: "Webhook delivery attempts by outcome, including retries."}, []string{"outcome"}),
 	}
-	m.registry.MustRegister(m.requests, m.duration, m.webhooks, m.bugs)
+	m.registry.MustRegister(m.requests, m.duration, m.webhooks, m.bugs, m.features)
 	if counts != nil {
 		m.registry.MustRegister(&requestCountCollector{
 			counts:   counts,
@@ -77,6 +79,12 @@ func (m *Metrics) WebhookAttempt(outcome string) {
 func (m *Metrics) BugDelivery(outcome string) {
 	if m != nil {
 		m.bugs.WithLabelValues(outcome).Inc()
+	}
+}
+
+func (m *Metrics) FeatureDelivery(outcome string) {
+	if m != nil {
+		m.features.WithLabelValues(outcome).Inc()
 	}
 }
 

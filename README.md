@@ -222,6 +222,20 @@ dashboard supports reviewer-initiated inbox routing to `spek_rfc`; the deployed
 intake service identity and handoff are tracked in
 [#17](https://github.com/NerdsWhoFish/feedback/issues/17).
 
+The feature writer serves `submit_feedback_feature` on the isolated
+`/mcp/feature-requests` endpoint. If the Hive owner approves the upload
+contract in #17, set `FEEDBACK_HIVE_INTAKE_URL` to the scoped HTTPS
+`/api/inbox/uploads` endpoint and configure its upload-only service token
+as `FEEDBACK_HIVE_INTAKE_TOKEN`. Keep the URL unset pending that approval.
+Set a separate random `FEEDBACK_FEATURE_GATEWAY_KEY` containing at least
+32 bytes of unpadded URL-safe base64. A public Platform caller needs the
+corresponding Pressroom delegation.
+
+`feedback_feature_submissions_total{outcome="delivered"}` counts confirmed
+Inbox receipts. Compare its increase with `outcome="accepted"`, which includes
+accepted requests even when the upload fails. The receipt identifies the
+Inbox item. The reviewer chooses whether to start the Spektacular handoff.
+
 ### Connect an MCP client
 
 The Streamable HTTP endpoint is `https://feedback.nerdswhofish.com/mcp`. Configure your client's remote HTTP transport with that URL and an `Authorization: Bearer <assistant-key>` header, loaded from its secret storage. Browser sessions and app keys are rejected. No OAuth discovery or stdio bridge is required; use a client that supports custom bearer headers. Keep keys out of checked-in client configuration.
