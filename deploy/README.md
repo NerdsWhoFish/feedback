@@ -2,7 +2,7 @@
 
 The example runs one unprivileged, read-only container and a ClusterIP Service. PostgreSQL, ingress, DNS, network policy, TLS and Flux wiring belong to the cluster repository. Replace the moving image tag with the reviewed image digest before deployment.
 
-Create a Secret named `feedback` in the chosen namespace using your secret-management workflow. Required keys are `DATABASE_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `ADMIN_EMAILS`, `WEBHOOK_ENCRYPTION_KEY` and `FARO_COLLECTOR_URL`. Add `OTEL_EXPORTER_OTLP_HEADERS` only when the collector requires authentication. Do not commit a populated Secret. `DATABASE_URL` should use a dedicated role, TLS and the appropriate CA for the database. Grant that role permission to migrate its own schema.
+Create a Secret named `feedback` in the chosen namespace using your secret-management workflow. Required keys are `DATABASE_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `ADMIN_EMAILS`, `WEBHOOK_ENCRYPTION_KEY` and `FARO_COLLECTOR_URL`. Do not commit a populated Secret. `DATABASE_URL` should use a dedicated role, TLS and the appropriate CA for the database. Grant that role permission to migrate its own schema.
 
 For email, add `RESEND_API_KEY` and `EMAIL_FROM` to the Secret. Verify the sending domain in Resend before enabling, for example `feedback@nerdswhofish.com`. With no API key the queue and worker stay disabled. All replicas share the email outbox and database rate gate. Inspect terminal `email_outbox` outcomes and `email_attempts` when delivery fails. Restoring a database backup can restore pending notifications, so review queue state and Resend delivery history before enabling a restored worker.
 
@@ -12,7 +12,7 @@ The example ConfigMap uses the same in-cluster Alloy receiver as the Feedback de
 
 For private IPs, `.cluster.local` names or a short `service.namespace` address such as `http://alloy.monitoring:4318`, set `OTEL_EXPORTER_OTLP_INSECURE=true`. Only case-insensitive `true` enables it. Public DNS suffixes and public IPs remain blocked over HTTP; use the `.svc` form when a namespace collides with a public suffix. See the root README for the complete endpoint policy.
 
-Provision the Faro destination separately and put its approved HTTPS endpoint in the Secret as `FARO_COLLECTOR_URL`. The browser sends to Feedback's filtered relay, which forwards the Faro payload to that destination.
+Set `FARO_COLLECTOR_URL` in the Secret to the HTTPS endpoint that the cluster telemetry owner has approved for Feedback. The receiver must accept Faro JSON and forward browser telemetry through the approved OTLP pipeline. In the Flux deployment this URL is supplied by the Feedback Secret. Browsers post to the same-origin `/api/v1/telemetry` endpoint, and Feedback applies its allowlist before forwarding the Faro envelope server-side.
 
 Generate `WEBHOOK_ENCRYPTION_KEY` once from 32 random bytes encoded as base64, persist it alongside database backups, and preserve it through rollout. Changing it makes existing webhook signing secrets unreadable. Back up PostgreSQL and verify a restore before launch.
 
@@ -24,4 +24,13 @@ Before changing probe settings, compare the failing pod's log timestamps with th
 
 Allow outbound connections only to PostgreSQL, Tinyauth, the approved Faro destination, the in-cluster Alloy receiver, `api.resend.com` when enabled and approved public webhook destinations. NetworkPolicy must allow outbound TCP to the Alloy receiver port (normally 4318), scoped to the receiver's namespace and pods, plus cluster DNS resolution. Webhook destinations must resolve to public addresses; private cluster endpoints remain rejected for webhooks. Terminate TLS at the ingress and preserve the application's public origin. Do not use `Remote-*` headers as identity.
 
-After reviewing and applying the manifests in the cluster repo, test `/healthz`, `/readyz`, a real OIDC login, project isolation and a signed webhook. Verify traces, correlated logs, browser measurements and exporter failures in Grafana before opening access. No infrastructure, provider registration or telemetry destination was provisioned by this local build.
+## Staging acceptance
+
+After reviewing and applying the manifests in the cluster repo, test `/healthz`, `/readyz`, a real OIDC login, project isolation and a signed webhook. Verify telemetry before opening access.
+
+Record the effective Faro route and staging verification results in [issue #6](https://github.com/NerdsWhoFish/feedback/issues/6) before closing it.
+
+- Confirm the workload's effective OTLP endpoint is the approved Alloy receiver, its OTLP headers are empty for the headerless receiver, and its telemetry egress uses only the approved destinations. Confirm the effective `FARO_COLLECTOR_URL` is approved for Feedback without recording the Secret value.
+- Make a representative server request and find its trace in Jaeger and a log in OpenSearch with the same trace ID. Check for exporter failures during the test.
+- Submit a bounded synthetic Web Vital through the browser's same-origin endpoint and confirm the approved relay delivers the measurement to Prometheus.
+- If `METRICS_ADDR` is enabled, confirm the listener is private and query `feedback_http_requests_total` in Prometheus after the approved scraper collects it.

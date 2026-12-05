@@ -80,10 +80,10 @@ Tests create isolated schemas in the supplied database. Never point the test con
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP HTTP/protobuf base endpoint. Use the in-cluster Alloy receiver in [the Kubernetes example](deploy/kubernetes.yaml), or the equivalent collector service in your cluster. |
 | `OTEL_EXPORTER_OTLP_INSECURE` | Explicit opt-in for additional internal HTTP collector addresses. Set to `true` (case-insensitive); other values do not enable it. Public HTTP destinations remain rejected. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Optional server-only headers for collectors that require authentication. Leave empty for the Alloy receiver in the Kubernetes example. Never expose to the frontend. |
-| `FARO_COLLECTOR_URL` | Server-only Grafana Faro collector endpoint for the filtered browser telemetry relay. |
+| `FARO_COLLECTOR_URL` | Server-only HTTPS endpoint for the approved browser telemetry relay that accepts Faro JSON. |
 | `TEST_DATABASE_URL` | Integration-test database only; unused by the application. |
 
-Configure OIDC issuer, client ID and client secret together. Production and staging require OIDC, administrator emails, webhook encryption, OTLP and Faro endpoints. Arbitrary `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` overrides are rejected to preserve the telemetry resource allowlist. Configure the in-cluster Alloy receiver for server telemetry and the Faro destination for browser telemetry. Verify ingestion before opening production access.
+Configure OIDC issuer, client ID and client secret together. Production and staging require OIDC, administrator emails, webhook encryption, OTLP and Faro endpoints. Arbitrary `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` overrides are rejected to preserve the telemetry resource allowlist. Configure the in-cluster Alloy receiver for server telemetry and the approved Faro-compatible relay for browser telemetry. Follow the [deployment acceptance checks](deploy/README.md#staging-acceptance) before opening production access.
 
 ## Register the Tinyauth client
 
@@ -288,7 +288,7 @@ Metrics include `feedback_http_requests_total{method,route,status}`, `feedback_h
 
 `GET /healthz` checks process health; `GET /readyz` checks database readiness. Structured logs and distributed traces use bounded operation names and trace/span correlation. The frontend reuses the shared privacy-filtered Faro SDK and sends telemetry to a server relay. Do not send tokens, emails, names, request contents, raw URLs or query strings into telemetry.
 
-In every environment, including production and staging, OTLP accepts HTTPS endpoints and plain HTTP to loopback or cluster service names: a bare name such as `alloy`, or a hostname ending in `.svc` or `.svc.cluster.local`. Host comparisons ignore case and trailing dots. For example, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring.svc:4318` and leave `OTEL_EXPORTER_OTLP_HEADERS` empty when the receiver requires no authentication. Alloy can enrich telemetry with Kubernetes metadata and forward it to Grafana Cloud without giving the application a Grafana ingestion credential.
+In every environment, including production and staging, OTLP accepts HTTPS endpoints and plain HTTP to loopback or cluster service names: a bare name such as `alloy`, or a hostname ending in `.svc` or `.svc.cluster.local`. Host comparisons ignore case and trailing dots. For example, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy.monitoring.svc:4318` and leave `OTEL_EXPORTER_OTLP_HEADERS` empty when the receiver requires no authentication. Alloy can enrich telemetry with Kubernetes metadata before forwarding it to the cluster's configured destinations.
 
 Set `OTEL_EXPORTER_OTLP_INSECURE=true` to also allow RFC1918 addresses, link-local addresses, IPv6 unique-local addresses, `.cluster.local` names, and short `service.namespace` names such as `alloy.monitoring`. Short names whose namespace matches a public suffix, such as `alloy.dev`, remain rejected; use their `.svc` address instead. Public DNS names and public IP addresses still require HTTPS, even with the opt-in. Only the case-insensitive value `true` enables this option, not `1`, `yes`, or whitespace-padded values. OTLP URLs require a host and must not contain userinfo, query strings, or fragments. This exception applies only to OTLP; OIDC and Faro still require HTTPS outside local loopback development.
 
@@ -322,7 +322,7 @@ docker buildx build --platform linux/amd64,linux/arm64 \
   -t feedback:local .
 ```
 
-Before production, review the ADRs, register the OIDC client, provision secrets and Grafana Faro, verify Tinyauth's client allowlist, configure the verified Resend sender if email is wanted, and exercise real OIDC, webhook, email and telemetry delivery in the target environment. Local tests do not establish that external configuration is correct.
+Before production, review the ADRs, register the OIDC client, provision secrets including the approved Faro-compatible relay URL, verify Tinyauth's client allowlist, configure the verified Resend sender if email is wanted, and exercise real OIDC, webhook, email and telemetry delivery in the target environment. Local tests do not establish that external configuration is correct.
 
 ## License
 
