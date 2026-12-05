@@ -12,6 +12,7 @@ import (
 )
 
 type Config struct {
+	BugDelivery                                                 BugDelivery
 	Address, BaseURL, DatabaseURL, Environment                  string
 	OIDCIssuer, OIDCClientID, OIDCClientSecret, OIDCRedirectURL string
 	OIDCAuthURL, OIDCTokenURL, OIDCUserInfoURL, OIDCJWKSURL     string
@@ -64,6 +65,10 @@ func Load() (Config, error) {
 		if err != nil || len(key) < 32 {
 			return c, errors.New("FEEDBACK_CATALOG_KEY must encode at least 32 bytes using unpadded URL-safe base64")
 		}
+	}
+	c.BugDelivery, err = loadBugDelivery()
+	if err != nil {
+		return c, err
 	}
 	if c.WebhookURL != "" {
 		if !ValidWebhookEndpoint(c.WebhookURL) {
