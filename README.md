@@ -77,13 +77,13 @@ Tests create isolated schemas in the supplied database. Never point the test con
 | `WEBHOOK_HEADERS` | Optional JSON object of header names to single string values for receiver authentication, for example `{"X-Routine-Key":"<custom-key>"}`. Empty or `{}` adds nothing. `Authorization` is allowed only when `WEBHOOK_AUTHORIZATION` is empty. Values are secrets; protocol, transport and tracing headers are reserved. Restart to rotate without changing the delivery fingerprint. See [validation and rotation rules](docs/webhooks.md#receiver-authentication-headers). |
 | `RESEND_API_KEY` | Server-only Resend API key. Unset disables email enqueue and delivery cleanly. |
 | `EMAIL_FROM` | Required when Resend is enabled, for example `feedback@nerdswhofish.com`. Verify the sending domain in Resend first. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP HTTP/protobuf base endpoint. Use an in-cluster Alloy receiver such as `http://alloy.monitoring.svc:4318`, or `https://otlp-gateway-prod-us-east-3.grafana.net/otlp` for direct Grafana Cloud export. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP HTTP/protobuf base endpoint. Use the in-cluster Alloy receiver in [the Kubernetes example](deploy/kubernetes.yaml), or the equivalent collector service in your cluster. |
 | `OTEL_EXPORTER_OTLP_INSECURE` | Explicit opt-in for additional internal HTTP collector addresses. Set to `true` (case-insensitive); other values do not enable it. Public HTTP destinations remain rejected. |
-| `OTEL_EXPORTER_OTLP_HEADERS` | Optional server-only ingestion headers, for example `Authorization=Basic <credential>` for Grafana Cloud. Leave empty for an Alloy receiver without authentication. Never expose to the frontend. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Optional server-only headers for collectors that require authentication. Leave empty for the Alloy receiver in the Kubernetes example. Never expose to the frontend. |
 | `FARO_COLLECTOR_URL` | Server-only Grafana Faro collector endpoint for the filtered browser telemetry relay. |
 | `TEST_DATABASE_URL` | Integration-test database only; unused by the application. |
 
-Configure OIDC issuer, client ID and client secret together. Production and staging require OIDC, administrator emails, webhook encryption, OTLP and Faro endpoints. Arbitrary `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` overrides are rejected to preserve the telemetry resource allowlist. Configure direct Grafana Cloud export or an in-cluster Alloy receiver forwarding to Grafana Cloud, plus the Faro destination, and verify ingestion before opening production access.
+Configure OIDC issuer, client ID and client secret together. Production and staging require OIDC, administrator emails, webhook encryption, OTLP and Faro endpoints. Arbitrary `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` overrides are rejected to preserve the telemetry resource allowlist. Configure the in-cluster Alloy receiver for server telemetry and the Faro destination for browser telemetry. Verify ingestion before opening production access.
 
 ## Register the Tinyauth client
 

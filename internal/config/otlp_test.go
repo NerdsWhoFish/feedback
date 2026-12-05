@@ -1,6 +1,21 @@
 package config
 
-import "testing"
+import (
+	"bytes"
+	"os"
+	"testing"
+)
+
+func TestKubernetesExampleClearsOTLPHeaders(t *testing.T) {
+	manifest, err := os.ReadFile("../../deploy/kubernetes.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Require a direct container environment entry so it overrides envFrom.
+	if !bytes.Contains(manifest, []byte("\n            - name: OTEL_EXPORTER_OTLP_HEADERS\n              value: \"\"\n          envFrom:\n")) {
+		t.Fatal("Kubernetes example must override imported OTLP headers with an empty value")
+	}
+}
 
 func TestValidOTLPEndpoint(t *testing.T) {
 	tests := []struct {
@@ -11,7 +26,7 @@ func TestValidOTLPEndpoint(t *testing.T) {
 		{"https://otlp.example.com/otlp", true, true},
 		{"https://grafana.net", true, true},
 		{"http://alloy.monitoring.svc:4318", true, true},
-		{"http://alloy.monitoring.svc.cluster.local:4318", true, true},
+		{"http://grafana-k8s-monitoring-alloy-receiver.observability.svc.cluster.local:4318", true, true},
 		{"http://ALLOY.MONITORING.SVC.CLUSTER.LOCAL.:4318", true, true},
 		{"http://ALLOY.MONITORING.SVC...:4318", true, true},
 		{"http://alloy:4318", true, true},
