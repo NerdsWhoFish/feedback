@@ -18,6 +18,10 @@ Generate `WEBHOOK_ENCRYPTION_KEY` once from 32 random bytes encoded as base64, p
 
 The binary applies embedded migrations under a PostgreSQL advisory lock before serving. Migrations are forward-only. Test backup and rollback procedures for schema changes; rolling back an image does not undo a database migration. Multiple replicas share sessions and the webhook queue, but key rate limits are per process, so multiply the configured limit by replica count when sizing ingress controls.
 
+During a rollout, a replica that waits five seconds for the migration lock hits PostgreSQL's `lock_timeout`, logs `database migration failed`, and exits before serving HTTP. Kubernetes can restart the container even while the startup probe still has time remaining.
+
+Before changing probe settings, compare the failing pod's log timestamps with the logs and readiness of the pod running the migration. If the restart overlaps that pod's startup and the retry succeeds after that pod becomes ready, lock contention is likely. If the error continues after the migration lock is released, investigate the migration and PostgreSQL logs for a persistent failure. Extending the startup probe does not change the database lock timeout.
+
 Allow outbound connections only to PostgreSQL, Tinyauth, Grafana, the configured in-cluster Alloy receiver, `api.resend.com` when enabled and approved public webhook destinations. When using Alloy, NetworkPolicy must allow outbound TCP to its receiver port (normally 4318), scoped to the receiver's namespace and pods, plus cluster DNS resolution. Webhook destinations must resolve to public addresses; private cluster endpoints remain rejected for webhooks. Terminate TLS at the ingress and preserve the application's public origin. Do not use `Remote-*` headers as identity.
 
 After reviewing and applying the manifests in the cluster repo, test `/healthz`, `/readyz`, a real OIDC login, project isolation and a signed webhook. Verify traces, correlated logs, browser measurements and exporter failures in Grafana before opening access. No infrastructure, provider registration or telemetry destination was provisioned by this local build.
