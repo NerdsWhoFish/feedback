@@ -179,15 +179,37 @@ curl --fail-with-body \
   --data '{"status":"in_progress"}'
 ```
 
+### Product discovery for Platform MCP
+
+`list_feedback_products` returns the configured product IDs and display names.
+The default catalog covers Platform, Pressroom, Websites, Google Ads, Lead Finder
+and Feedback. Set `FEEDBACK_PRODUCTS` to a JSON array of objects with `id`,
+`name` and `repository` to replace those entries. Feedback always adds **Other**
+with ID `other` and a bug destination of `NerdsWhoFish/services`.
+
+The product tool is read-only and uses the existing Feedback assistant
+authentication. The public Platform gateway terminates MCP OAuth through
+Pressroom, so public discovery requires a scoped tool delegation to Feedback.
+
+A bug must be created with its Hive review gate already in force. A reviewer
+uses Hive to decide on it. Existing Feedback application request status tools
+operate on Feedback's own project requests. The Hive review and pickup contract
+is tracked in [#16](https://github.com/NerdsWhoFish/feedback/issues/16).
+
+Feature requests will use an owner-approved Hive inbox intake path. The Hive
+dashboard supports reviewer-initiated inbox routing to `spek_rfc`; the deployed
+intake service identity and handoff are tracked in
+[#17](https://github.com/NerdsWhoFish/feedback/issues/17).
+
 ### Connect an MCP client
 
 The Streamable HTTP endpoint is `https://feedback.nerdswhofish.com/mcp`. Configure your client's remote HTTP transport with that URL and an `Authorization: Bearer <assistant-key>` header, loaded from its secret storage. Browser sessions and app keys are rejected. No OAuth discovery or stdio bridge is required; use a client that supports custom bearer headers. Keep keys out of checked-in client configuration.
 
 For example, with the official [Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk), connect using `mcp.StreamableClientTransport{Endpoint: baseURL + "/mcp", HTTPClient: client}` where `client` injects the bearer header on every request. Then initialize the session, list tools, and call `list_requests` with `{"project":"my-app","status":"approved_for_build","q":"filters","limit":50}`. The SDK manages the protocol version and Accept headers. Clients using raw HTTP must send `Accept: application/json, text/event-stream`, `Content-Type: application/json`, and the negotiated `MCP-Protocol-Version` after initialization.
 
-Available tools: `list_requests`, `get_request`, `list_comments`, `list_history`, `add_comment`, `move_status`, and `add_changelog`. `project` accepts a UUID or slug; `id` is a request UUID. List/search supports project, status, literal case-insensitive `q`, limit and offset. Detail includes the first 100 comments/history entries and totals; use the activity tools for remaining pages. Discover full argument schemas with `tools/list`.
+Available tools are `list_feedback_products`, `list_requests`, `get_request`, `list_comments`, `list_history`, `add_comment`, `move_status`, and `add_changelog`. `list_feedback_products` takes no arguments and reads the configured catalog directly, returning only product IDs and display names. `project` accepts a UUID or slug; `id` is a request UUID. List/search supports project, status, literal case-insensitive `q`, limit and offset. Detail includes the first 100 comments/history entries and totals; use the activity tools for remaining pages. Discover full argument schemas with `tools/list`.
 
-The server uses the official SDK v1.8.0, stateless sessions and JSON responses. Every request revalidates the key, including revocation and rate limits. Tools invoke the REST handlers in process, so the approval rules above and project isolation apply identically. There are no administration tools. GET streams and DELETE session management return 405 because there is no persistent session.
+The server uses the official SDK v1.8.0, stateless sessions and JSON responses. Every request revalidates the key, including revocation and rate limits. Request and changelog tools invoke the REST handlers in process, so the approval rules above and project isolation apply identically. There are no administration tools. GET streams and DELETE session management return 405 because there is no persistent session.
 
 ### Changelog drafts
 

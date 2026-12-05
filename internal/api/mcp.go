@@ -6,12 +6,27 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/NerdsWhoFish/feedback/internal/auth"
+	"github.com/NerdsWhoFish/feedback/internal/config"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+type mcpFeedbackProduct struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type mcpFeedbackProducts struct {
+	Products []mcpFeedbackProduct `json:"products"`
+}
+
+func (s *Server) SetFeedbackProducts(products []config.FeedbackProduct) {
+	s.feedbackProducts = slices.Clone(products)
+}
 
 type mcpListInput struct {
 	Project string `json:"project" jsonschema:"Project UUID or slug within the assistant key scope"`
@@ -47,6 +62,17 @@ type mcpChangelogInput struct {
 // Reusing REST handlers keeps both transports on the same authorization path.
 func (s *Server) MCP() http.Handler {
 	server := mcp.NewServer(&mcp.Implementation{Name: "feedback", Version: "1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_feedback_products",
+		Description: "List product IDs and display names used to select a feedback destination.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, mcpFeedbackProducts, error) {
+		products := make([]mcpFeedbackProduct, 0, len(s.feedbackProducts))
+		for _, product := range s.feedbackProducts {
+			products = append(products, mcpFeedbackProduct{ID: product.ID, Name: product.Name})
+		}
+		return nil, mcpFeedbackProducts{Products: products}, nil
+	})
 	mcp.AddTool(server, &mcp.Tool{Name: "list_requests", Description: "List or search requests in a scoped project, optionally filtered by status."}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpListInput) (*mcp.CallToolResult, any, error) {
 		query := mcpPage(in.Limit, in.Offset)
 		query.Set("status", in.Status)

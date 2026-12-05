@@ -24,6 +24,7 @@ type Config struct {
 	MetricsAddress, ResendAPIKey, EmailFrom                     string
 	WebhookURL, WebhookSecret                                   string
 	WebhookHeaders                                              map[string]string
+	FeedbackProducts                                            []FeedbackProduct
 }
 
 func Load() (Config, error) {
@@ -52,6 +53,10 @@ func Load() (Config, error) {
 		}
 	}
 	c.WebhookHeaders = headers
+	c.FeedbackProducts, err = loadFeedbackProducts(env("FEEDBACK_PRODUCTS", defaultFeedbackProducts))
+	if err != nil {
+		return c, err
+	}
 	if c.WebhookURL != "" {
 		if !ValidWebhookEndpoint(c.WebhookURL) {
 			return c, errors.New("WEBHOOK_URL must be HTTPS or HTTP on loopback or an in-cluster host, without credentials, query or fragment")

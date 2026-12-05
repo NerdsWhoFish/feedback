@@ -47,10 +47,13 @@ paths:
       description: |
         Stateless JSON-RPC MCP using the official Go SDK. Requires an assistant
         bearer key on every request; browser sessions and app keys are rejected.
-        Supports initialize, tools/list and tools/call with list_requests,
-        get_request, list_comments, list_history, add_comment, move_status and
-        add_changelog. Tool schemas are available through tools/list. The same
-        REST handlers enforce project access, input validation and transitions.
+        Supports initialize, tools/list and tools/call with list_feedback_products,
+        list_requests, get_request, list_comments, list_history, add_comment,
+        move_status and add_changelog. Tool schemas are available through tools/list.
+        list_feedback_products takes no arguments and reads the configured catalog
+        directly, returning only product IDs and display names. Request and
+        changelog tools use the REST handlers for project access, input validation
+        and transitions.
         Accept must include application/json and text/event-stream. Subsequent
         requests carry MCP-Protocol-Version. No persistent sessions or GET stream.
         Maximum request body 128 KiB. Clients must use HTTPS in production.

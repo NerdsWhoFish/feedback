@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/NerdsWhoFish/feedback/internal/auth"
+	"github.com/NerdsWhoFish/feedback/internal/config"
 	"github.com/NerdsWhoFish/feedback/internal/telemetry"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -25,12 +26,13 @@ import (
 )
 
 type Server struct {
-	db         *pgxpool.Pool
-	log        *slog.Logger
-	webhookKey []byte
-	outgoing   *outgoingConfig
-	email      *emailConfig
-	metrics    *telemetry.Metrics
+	db               *pgxpool.Pool
+	log              *slog.Logger
+	webhookKey       []byte
+	outgoing         *outgoingConfig
+	email            *emailConfig
+	metrics          *telemetry.Metrics
+	feedbackProducts []config.FeedbackProduct
 }
 
 func New(db *pgxpool.Pool, logger *slog.Logger) *Server { return &Server{db: db, log: logger} }
