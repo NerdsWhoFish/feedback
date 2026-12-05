@@ -28,6 +28,8 @@ Allow outbound connections only to PostgreSQL, Tinyauth, the approved Faro desti
 
 After reviewing and applying the manifests in the cluster repo, test `/healthz`, `/readyz`, a real OIDC login, project isolation and a signed webhook. Verify telemetry before opening access.
 
+Record the effective Faro route and staging verification results in [issue #6](https://github.com/NerdsWhoFish/feedback/issues/6) before closing it.
+
 - Confirm the workload's effective OTLP endpoint is the approved Alloy receiver, its OTLP headers are empty for the headerless receiver, and its telemetry egress uses only the approved destinations. Confirm the effective `FARO_COLLECTOR_URL` is approved for Feedback without recording the Secret value.
 - Make a representative server request and find its trace in Jaeger and a log in OpenSearch with the same trace ID. Check for exporter failures during the test.
 - Submit a bounded synthetic Web Vital through the browser's same-origin endpoint and confirm the approved relay delivers the measurement to Prometheus.
