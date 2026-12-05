@@ -179,6 +179,28 @@ curl --fail-with-body \
   --data '{"status":"in_progress"}'
 ```
 
+### Product discovery for Platform MCP
+
+`list_feedback_products` returns the configured product IDs and display names.
+The default catalog covers Platform, Pressroom, Websites, Google Ads, Lead Finder
+and Feedback. Set `FEEDBACK_PRODUCTS` to a JSON array of objects with `id`,
+`name` and `repository` to replace those entries. Feedback always adds **Other**
+with ID `other` and a bug destination of `NerdsWhoFish/services`.
+
+The product tool is read-only and uses the existing Feedback assistant
+authentication. The public Platform gateway terminates MCP OAuth through
+Pressroom, so public discovery requires a scoped tool delegation to Feedback.
+
+A bug must be created with its Hive review gate already in force. A reviewer
+uses Hive to decide on it. Existing Feedback application request status tools
+operate on Feedback's own project requests. The Hive review and pickup contract
+is tracked in [#16](https://github.com/NerdsWhoFish/feedback/issues/16).
+
+Feature requests will use an owner-approved Hive inbox intake path. The Hive
+dashboard supports reviewer-initiated inbox routing to `spek_rfc`; the deployed
+intake service identity and handoff are tracked in
+[#17](https://github.com/NerdsWhoFish/feedback/issues/17).
+
 ### Connect an MCP client
 
 The Streamable HTTP endpoint is `https://feedback.nerdswhofish.com/mcp`. Configure your client's remote HTTP transport with that URL and an `Authorization: Bearer <assistant-key>` header, loaded from its secret storage. Browser sessions and app keys are rejected. No OAuth discovery or stdio bridge is required; use a client that supports custom bearer headers. Keep keys out of checked-in client configuration.

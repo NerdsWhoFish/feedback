@@ -31,6 +31,10 @@ func TestMCPTransportAndAuthorization(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
+	f.s.SetFeedbackProducts([]config.FeedbackProduct{
+		{ID: "platform", Name: "Platform", Repository: "NerdsWhoFish/platform"},
+		{ID: "other", Name: "Other", Repository: "NerdsWhoFish/services"},
+	})
 	f.s.Register(mux, a.Require)
 	server := httptest.NewServer(mux)
 	defer server.Close()
@@ -67,7 +71,7 @@ func TestMCPTransportAndAuthorization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowed := map[string]bool{"list_requests": true, "get_request": true, "list_comments": true, "list_history": true, "add_comment": true, "move_status": true, "add_changelog": true}
+	allowed := map[string]bool{"list_feedback_products": true, "list_requests": true, "get_request": true, "list_comments": true, "list_history": true, "add_comment": true, "move_status": true, "add_changelog": true}
 	if len(listed.Tools) != len(allowed) {
 		t.Fatalf("unexpected tools: %v", listed.Tools)
 	}
@@ -93,6 +97,15 @@ func TestMCPTransportAndAuthorization(t *testing.T) {
 			t.Fatal(err)
 		}
 		return body
+	}
+	catalog := call("list_feedback_products", nil, false)
+	products := catalog["products"].([]any)
+	if len(products) != 2 {
+		t.Fatalf("unexpected product catalog: %v", products)
+	}
+	otherProduct := products[1].(map[string]any)
+	if otherProduct["id"] != "other" || otherProduct["name"] != "Other" || len(otherProduct) != 2 {
+		t.Fatalf("unexpected public Other product: %v", otherProduct)
 	}
 	id := f.request(t, f.member, f.project, map[string]any{"title": "Exact Search Needle"})["id"].(string)
 	other := f.request(t, f.outsider, f.other, nil)["id"].(string)

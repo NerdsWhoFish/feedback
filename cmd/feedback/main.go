@@ -88,6 +88,7 @@ func run() error {
 		return err
 	}
 	application := api.New(db, logger)
+	application.SetFeedbackProducts(c.FeedbackProducts)
 	if err = application.ConfigureOutgoingWebhookWithHeaders(c.WebhookURL, c.WebhookSecret, c.BaseURL, c.WebhookHeaders); err != nil {
 		return err
 	}
