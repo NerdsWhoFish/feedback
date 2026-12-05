@@ -12,6 +12,7 @@ import (
 )
 
 type Config struct {
+	FeatureDelivery                                             FeatureDelivery
 	BugDelivery                                                 BugDelivery
 	Address, BaseURL, DatabaseURL, Environment                  string
 	OIDCIssuer, OIDCClientID, OIDCClientSecret, OIDCRedirectURL string
@@ -67,6 +68,10 @@ func Load() (Config, error) {
 		}
 	}
 	c.BugDelivery, err = loadBugDelivery()
+	if err != nil {
+		return c, err
+	}
+	c.FeatureDelivery, err = loadFeatureDelivery()
 	if err != nil {
 		return c, err
 	}
